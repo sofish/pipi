@@ -1,0 +1,48 @@
+# ROS 2 Build Artifacts
+ros2_ws/build/
+ros2_ws/install/
+ros2_ws/log/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+*.egg-info/
+.pytest_cache/
+.coverage
+
+# Models (large files, download separately)
+models/**/*
+!models/**/.gitkeep
+
+# Maps (generated at runtime)
+maps/**/*
+!maps/.gitkeep
+
+# ROS Bags (recordings)
+bags/**/*
+!bags/.gitkeep
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Environment
+.env
+*.log
+
+# Docker
+.docker/
+
+# Temporary files
+*.tmp
+*.bak
+
+# OS
+.DS_Store
+Thumbs.db

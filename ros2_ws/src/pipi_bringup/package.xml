@@ -1,0 +1,41 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>pipi_bringup</name>
+  <version>1.0.0</version>
+  <description>Launch files for pipi robot system</description>
+  <maintainer email="your-email@example.com">pipi</maintainer>
+  <license>Apache-2.0</license>
+
+  <buildtool_depend>ament_cmake</buildtool_depend>
+
+  <depend>pipi_msgs</depend>
+  <depend>pipi_description</depend>
+  <depend>pipi_camera_driver</depend>
+  <depend>pipi_lidar_driver</depend>
+  <depend>pipi_imu_driver</depend>
+  <depend>pipi_voice_wake</depend>
+  <depend>pipi_voice_asr</depend>
+  <depend>pipi_voice_tts</depend>
+  <depend>pipi_llm_local</depend>
+  <depend>pipi_llm_router</depend>
+  <depend>pipi_perception_detector</depend>
+  <depend>pipi_perception_tracker</depend>
+  <depend>pipi_perception_reid</depend>
+  <depend>pipi_depth</depend>
+  <depend>pipi_slam_visual</depend>
+  <depend>pipi_slam_lidar</depend>
+  <depend>pipi_localization</depend>
+  <depend>pipi_navigation</depend>
+  <depend>pipi_control</depend>
+  <depend>pipi_behavior</depend>
+  <depend>pipi_home_bridge</depend>
+  <depend>pipi_location</depend>
+
+  <test_depend>ament_lint_auto</test_depend>
+  <test_depend>ament_lint_common</test_depend>
+
+  <export>
+    <build_type>ament_cmake</build_type>
+  </export>
+</package>

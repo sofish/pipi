@@ -1,0 +1,497 @@
+version: "3.9"
+
+services:
+  # =============================================================================
+  # Base ROS 2 Infrastructure
+  # =============================================================================
+
+  ros2-base:
+    image: dustynv/ros:humble-desktop-l4t-r36.2.0
+    container_name: pp-ros2-base
+    runtime: nvidia
+    network_mode: host
+    ipc: host
+    privileged: true
+    restart: unless-stopped
+    environment:
+      - RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
+      - ROS_DOMAIN_ID=42
+      - DISPLAY=${DISPLAY}
+      - NVIDIA_VISIBLE_DEVICES=all
+      - NVIDIA_DRIVER_CAPABILITIES=all
+    volumes:
+      - /tmp/.X11-unix:/tmp/.X11-unix:rw
+      - ./ros2_ws:/workspace:rw
+      - /dev:/dev
+    command: sleep infinity
+
+  # =============================================================================
+  # Voice Pipeline
+  # =============================================================================
+
+  voice-wake:
+    build: ./containers/voice-wake
+    container_name: pp-voice-wake
+    runtime: nvidia  # GPU optional but available if needed
+    network_mode: host
+    ipc: host
+    restart: unless-stopped
+    devices:
+      - /dev/snd:/dev/snd
+    environment:
+      - RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
+      - ROS_DOMAIN_ID=42
+      - NVIDIA_VISIBLE_DEVICES=all
+      - WAKE_WORD_DEVICE=${WAKE_WORD_DEVICE:-cpu}  # Can switch to 'cuda' if needed
+    volumes:
+      - ./config/wake_word:/config:ro
+      - ./models/wake_word:/models:ro
+    command: ros2 run openwakeword_ros wake_word_node
+
+  voice-asr:
+    build: ./containers/voice-asr
+    container_name: pp-voice-asr
+    runtime: nvidia
+    network_mode: host
+    ipc: host
+    restart: unless-stopped
+    environment:
+      - RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
+      - ROS_DOMAIN_ID=42
+      - NVIDIA_VISIBLE_DEVICES=all
+      - WHISPER_MODEL=${WHISPER_MODEL:-base.en}
+    volumes:
+      - ./models/whisper_trt:/models:ro
+      - ./config/whisper:/config:ro
+    command: ros2 run whisper_trt_ros asr_node --model ${WHISPER_MODEL}
+
+  voice-tts:
+    build: ./containers/voice-tts
+    container_name: pp-voice-tts
+    runtime: nvidia
+    network_mode: host
+    ipc: host
+    restart: unless-stopped
+    devices:
+      - /dev/snd:/dev/snd
+    environment:
+      - RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
+      - ROS_DOMAIN_ID=42
+      - NVIDIA_VISIBLE_DEVICES=all
+      - TTS_MODEL=${TTS_MODEL:-kokoro-82m}
+      - TTS_FALLBACK=${TTS_FALLBACK:-fastpitch}
+      - TTS_STREAMING=${TTS_STREAMING:-true}
+    volumes:
+      - ./models/tts:/models:ro
+      - ./config/tts:/config:ro
+    shm_size: 512mb
+    command: ros2 run tts_ros tts_node --model ${TTS_MODEL} --streaming
+
+  # =============================================================================
+  # LLM & NLU
+  # =============================================================================
+
+  llm-local:
+    build: ./containers/llm-local
+    container_name: pp-llm-local
+    runtime: nvidia
+    network_mode: host
+    ipc: host
+    restart: unless-stopped
+    environment:
+      - RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
+      - ROS_DOMAIN_ID=42
+      - NVIDIA_VISIBLE_DEVICES=all
+      - LOCAL_LLM_MODEL=${LOCAL_LLM_MODEL:-qwen2.5-0.5b-instruct}
+      - LOCAL_LLM_QUANTIZATION=${LOCAL_LLM_QUANTIZATION:-int4}
+      - ENABLE_STREAMING=${ENABLE_STREAMING:-true}
+    volumes:
+      - ./models/qwen2.5:/models:ro
+      - ./config/llm:/config:ro
+    shm_size: 1gb
+    command: ros2 run tensorrt_llm_ros llm_node --model ${LOCAL_LLM_MODEL} --quantization ${LOCAL_LLM_QUANTIZATION} --streaming
+
+  nlu-router:
+    build: ./containers/nlu-router
+    container_name: pp-nlu-router
+    network_mode: host
+    ipc: host
+    restart: unless-stopped
+    environment:
+      - RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
+      - ROS_DOMAIN_ID=42
+      - DEEPSEEK_API_KEY=${DEEPSEEK_API_KEY}
+    volumes:
+      - ./config/nlu:/config:ro
+    command: ros2 run nlu_router router_node
+
+  # =============================================================================
+  # Vision & Perception
+  # =============================================================================
+
+  perception-detector:
+    image: dustynv/ultralytics:r36.2.0
+    container_name: pp-perception-detector
+    runtime: nvidia
+    network_mode: host
+    ipc: host
+    restart: unless-stopped
+    environment:
+      - RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
+      - ROS_DOMAIN_ID=42
+      - NVIDIA_VISIBLE_DEVICES=all
+      - YOLO_MODEL=${YOLO_MODEL:-yolo11n_int8.engine}
+      - YOLO_PRECISION=${YOLO_PRECISION:-int8}
+    volumes:
+      - ./models/yolo11:/models:ro
+      - ./config/yolo:/config:ro
+    command: ros2 run yolo_ros detector_node --model ${YOLO_MODEL} --precision ${YOLO_PRECISION}
+
+  perception-tracker:
+    build: ./containers/perception-tracker
+    container_name: pp-perception-tracker
+    runtime: nvidia
+    network_mode: host
+    ipc: host
+    restart: unless-stopped
+    environment:
+      - RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
+      - ROS_DOMAIN_ID=42
+      - NVIDIA_VISIBLE_DEVICES=all
+      - TRACKER_TYPE=${TRACKER_TYPE:-bytetrack}
+    volumes:
+      - ./models/tracking:/models:ro
+      - ./config/tracking:/config:ro
+    command: ros2 run tracking_ros tracker_node --tracker ${TRACKER_TYPE}
+
+  perception-reid:
+    build: ./containers/perception-reid
+    container_name: pp-perception-reid
+    runtime: nvidia
+    network_mode: host
+    ipc: host
+    restart: unless-stopped
+    environment:
+      - RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
+      - ROS_DOMAIN_ID=42
+      - NVIDIA_VISIBLE_DEVICES=all
+      - REID_MODEL=${REID_MODEL:-osnet_x0_25}
+      - REID_MODE=${REID_MODE:-on_demand}
+    volumes:
+      - ./models/osnet:/models:ro
+      - ./data/reid_db:/data:rw
+    command: ros2 run osnet_ros reid_node --model ${REID_MODEL} --mode ${REID_MODE}
+
+  # =============================================================================
+  # Depth & Stereo
+  # =============================================================================
+
+  depth-ess:
+    image: isaac_ros_ess:latest
+    container_name: pp-depth-ess
+    runtime: nvidia
+    network_mode: host
+    ipc: host
+    privileged: true
+    restart: unless-stopped
+    environment:
+      - RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
+      - ROS_DOMAIN_ID=42
+      - NVIDIA_VISIBLE_DEVICES=all
+    volumes:
+      - ./config/isaac_ros:/config:ro
+      - /dev:/dev
+    command: ros2 launch isaac_ros_ess ess.launch.py
+
+  stereo-calibration:
+    image: isaac_ros_image_pipeline:latest
+    container_name: pp-stereo-calibration
+    runtime: nvidia
+    network_mode: host
+    ipc: host
+    restart: unless-stopped
+    environment:
+      - RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
+      - ROS_DOMAIN_ID=42
+    volumes:
+      - ./config/calibration:/config:rw
+      - ./data/calibration:/data:rw
+    profiles:
+      - calibration
+    command: ros2 run camera_calibration cameracalibrator
+
+  # =============================================================================
+  # SLAM & Localization
+  # =============================================================================
+
+  slam-visual:
+    image: isaac_ros_visual_slam:latest
+    container_name: pp-slam-visual
+    runtime: nvidia
+    network_mode: host
+    ipc: host
+    restart: unless-stopped
+    environment:
+      - RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
+      - ROS_DOMAIN_ID=42
+      - NVIDIA_VISIBLE_DEVICES=all
+    volumes:
+      - ./config/isaac_ros_vslam:/config:ro
+      - ./maps:/maps:rw
+    command: ros2 launch isaac_ros_visual_slam isaac_ros_visual_slam.launch.py
+
+  slam-lidar:
+    build: ./containers/slam-lidar
+    container_name: pp-slam-lidar
+    network_mode: host
+    ipc: host
+    restart: unless-stopped
+    environment:
+      - RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
+      - ROS_DOMAIN_ID=42
+    volumes:
+      - ./config/kiss_icp:/config:ro
+      - /dev:/dev
+    command: ros2 run kiss_icp odometry_node
+
+  localization-ekf:
+    build: ./containers/localization
+    container_name: pp-localization-ekf
+    network_mode: host
+    ipc: host
+    restart: unless-stopped
+    environment:
+      - RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
+      - ROS_DOMAIN_ID=42
+      - EKF_INPUTS=${EKF_INPUTS:-visual,lidar,imu,wheel}
+    volumes:
+      - ./config/robot_localization:/config:ro
+    command: ros2 launch robot_localization dual_ekf.launch.py inputs:=${EKF_INPUTS}
+
+  # =============================================================================
+  # Navigation & Control
+  # =============================================================================
+
+  navigation-nav2:
+    image: dustynv/nav2:humble-r36.2.0
+    container_name: pp-navigation-nav2
+    runtime: nvidia
+    network_mode: host
+    ipc: host
+    restart: unless-stopped
+    environment:
+      - RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
+      - ROS_DOMAIN_ID=42
+      - NVIDIA_VISIBLE_DEVICES=all
+    volumes:
+      - ./config/nav2:/config:ro
+      - ./maps:/maps:ro
+    command: ros2 launch nav2_bringup navigation_launch.py params_file:=/config/nav2_mppi_params.yaml
+
+  control-mecanum:
+    build: ./containers/control
+    container_name: pp-control-mecanum
+    network_mode: host
+    ipc: host
+    privileged: true
+    restart: unless-stopped
+    environment:
+      - RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
+      - ROS_DOMAIN_ID=42
+    volumes:
+      - ./config/ros2_control:/config:ro
+      - /dev:/dev
+    command: ros2 launch mecanum_control mecanum.launch.py
+
+  # =============================================================================
+  # Behavior Orchestration
+  # =============================================================================
+
+  behavior-tree:
+    build: ./containers/behavior
+    container_name: pp-behavior-tree
+    network_mode: host
+    ipc: host
+    restart: unless-stopped
+    environment:
+      - RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
+      - ROS_DOMAIN_ID=42
+    volumes:
+      - ./config/behavior_trees:/config:ro
+      - ./behavior_trees:/trees:ro
+    command: ros2 run behavior_manager main_behavior_node
+
+  # =============================================================================
+  # Home Automation
+  # =============================================================================
+
+  home-assistant-bridge:
+    build: ./containers/home-assistant
+    container_name: pp-ha-bridge
+    network_mode: host
+    ipc: host
+    restart: unless-stopped
+    environment:
+      - RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
+      - ROS_DOMAIN_ID=42
+      - HA_URL=${HA_URL}
+      - HA_TOKEN=${HA_TOKEN}
+      - MQTT_BROKER=${MQTT_BROKER:-localhost}
+      - MQTT_PORT=${MQTT_PORT:-1883}
+    volumes:
+      - ./config/home_assistant:/config:ro
+    command: ros2 run ha_bridge ha_mqtt_bridge_node
+
+  location-detector:
+    build: ./containers/location
+    container_name: pp-location-detector
+    network_mode: host
+    ipc: host
+    privileged: true
+    restart: unless-stopped
+    environment:
+      - RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
+      - ROS_DOMAIN_ID=42
+    volumes:
+      - ./config/location:/config:ro
+      - /dev:/dev
+    command: ros2 run location_detector fusion_node
+
+  # =============================================================================
+  # Monitoring & Logging
+  # =============================================================================
+
+  foxglove-bridge:
+    image: ghcr.io/foxglove/ros-foxglove-bridge:latest
+    container_name: pp-foxglove-bridge
+    network_mode: host  # Required for ROS 2 DDS discovery
+    ipc: host
+    restart: unless-stopped
+    environment:
+      - RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
+      - ROS_DOMAIN_ID=42
+      - FOXGLOVE_PORT=${FOXGLOVE_PORT:-4765}
+    command: ros2 launch foxglove_bridge foxglove_bridge_launch.xml port:=${FOXGLOVE_PORT:-4765}
+
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: pp-prometheus
+    restart: unless-stopped
+    ports:
+      - "4090:9090"  # Expose 9090 (default) on host 4090
+    volumes:
+      - ./config/prometheus:/etc/prometheus:ro
+      - prometheus_data:/prometheus
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+
+  grafana:
+    image: grafana/grafana:latest
+    container_name: pp-grafana
+    restart: unless-stopped
+    ports:
+      - "4300:3000"  # Expose 3000 (default) on host 4300
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_PASSWORD:-admin}
+    volumes:
+      - ./config/grafana:/etc/grafana/provisioning:ro
+      - grafana_data:/var/lib/grafana
+
+  ros-metrics-exporter:
+    build: ./containers/monitoring
+    container_name: pp-ros-metrics
+    network_mode: host
+    ipc: host
+    restart: unless-stopped
+    environment:
+      - RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
+      - ROS_DOMAIN_ID=42
+    command: ros2 run ros_metrics_exporter metrics_node
+
+  rosbag-recorder:
+    image: dustynv/ros:humble-desktop-l4t-r36.2.0
+    container_name: pp-rosbag-recorder
+    network_mode: host
+    ipc: host
+    restart: unless-stopped
+    environment:
+      - RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
+      - ROS_DOMAIN_ID=42
+    volumes:
+      - ./bags:/bags:rw
+      - ./config/rosbag:/config:ro
+    command: >
+      ros2 bag record
+      -o /bags/pipi_$(date +%Y%m%d_%H%M%S)
+      --storage mcap
+      --max-bag-size 1000000000
+      --compression-mode file
+      --compression-format zstd
+      /camera/left/image_raw
+      /camera/right/image_raw
+      /depth/image
+      /detections
+      /tracked_persons
+      /tf
+      /tf_static
+      /odometry/filtered
+      /cmd_vel
+      /scan
+      /diagnostics
+
+  # =============================================================================
+  # Hardware Interfaces
+  # =============================================================================
+
+  camera-driver:
+    build: ./containers/camera
+    container_name: pp-camera-driver
+    network_mode: host
+    ipc: host
+    privileged: true
+    restart: unless-stopped
+    environment:
+      - RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
+      - ROS_DOMAIN_ID=42
+    volumes:
+      - ./config/camera:/config:ro
+      - /dev:/dev
+    command: ros2 launch camera_driver stereo_camera.launch.py
+
+  lidar-driver:
+    build: ./containers/lidar
+    container_name: pp-lidar-driver
+    network_mode: host
+    ipc: host
+    privileged: true
+    restart: unless-stopped
+    environment:
+      - RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
+      - ROS_DOMAIN_ID=42
+    volumes:
+      - ./config/lidar:/config:ro
+      - /dev:/dev
+    command: ros2 launch lidar_driver lidar.launch.py
+
+  imu-driver:
+    build: ./containers/imu
+    container_name: pp-imu-driver
+    network_mode: host
+    ipc: host
+    privileged: true
+    restart: unless-stopped
+    environment:
+      - RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
+      - ROS_DOMAIN_ID=42
+    volumes:
+      - /dev:/dev
+    command: ros2 run imu_driver imu_node
+
+volumes:
+  prometheus_data:
+  grafana_data:
+
+networks:
+  default:
+    driver: bridge

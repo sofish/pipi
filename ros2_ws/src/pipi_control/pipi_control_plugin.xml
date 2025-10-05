@@ -1,0 +1,8 @@
+<library path="pipi_control">
+  <class name="pipi_control/MecanumHardwareInterface" type="pipi_control::MecanumHardwareInterface" base_class_type="hardware_interface::SystemInterface">
+    <description>
+      Mecanum drive hardware interface for pipi robot control board.
+      Communicates via serial port with the motor controller board.
+    </description>
+  </class>
+</library>
