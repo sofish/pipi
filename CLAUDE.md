@@ -1,3 +1,7 @@
+ALWAY REMEMBER:
+  - MAKE A PLAN, BREAK DOWN INTO TODO-LIST, IMPLEMENT THEM ONE BY ONE
+  - REVIEW THE PLAN BEFORE EXECUTING
+
 # Project-Specific Instructions for pipi Robot
 
 ## Naming Conventions
