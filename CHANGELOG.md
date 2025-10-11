@@ -1,5 +1,99 @@
 # pipi Robot - Changelog
 
+## [2.0.0] - 2025-10-11
+
+### 100% Flat + Self-Contained Architecture
+
+**Major Refactoring**: Achieved complete project flattening with zero shared dependencies.
+
+#### Structural Changes
+
+**Removed**:
+- ❌ `ros2_ws/src/` - No more nested workspace
+- ❌ `containers/` - No separate Docker directory
+- ❌ `config/` - No shared configuration directory
+
+**Added**:
+- ✅ All packages at root level (`pipi_*/`)
+- ✅ Each package has own Dockerfile
+- ✅ Each package has own `config/cyclonedds.xml`
+- ✅ 100% self-contained packages
+
+#### Structure Comparison
+
+| Aspect | v1.0 (Nested) | v2.0 (Flat) |
+|--------|---------------|-------------|
+| Package location | `ros2_ws/src/pipi_*/` | `pipi_*/` |
+| Dockerfiles | `containers/*/Dockerfile` | `pipi_*/Dockerfile` |
+| Config location | `config/<service>/` | `pipi_*/config/` |
+| DDS config | `config/ros2/cyclonedds.xml` (shared) | `pipi_*/config/cyclonedds.xml` (per-package) |
+| Shared dependencies | Yes (config) | **Zero** |
+
+#### Benefits
+
+1. **True Microservices Architecture**
+   - Each package 100% independent
+   - Can be tested, deployed, versioned separately
+   - No shared state
+
+2. **Developer Experience**
+   - Find everything in one place
+   - No directory jumping
+   - Clear ownership
+
+3. **Configuration Flexibility**
+   - Can tune DDS per-service
+   - Package-specific optimizations
+   - No global config conflicts
+
+4. **Build Simplicity**
+   - `colcon build` at project root
+   - Build artifacts: `build/`, `install/`, `log/` at root
+   - No workspace nesting
+
+#### Updated Files
+
+**Project Structure**:
+- All 23 ROS packages moved to root
+- `Dockerfile.template` - At root (was `containers/`)
+- `entrypoint.template.sh` - At root
+- `.gitignore` - Updated for flat structure
+
+**Configuration**:
+- Copied `cyclonedds.xml` to all 20 ROS packages + monitoring
+- Removed shared `config/` directory entirely
+- Updated `docker-compose.yml` - Added `CYCLONEDDS_URI` to all services
+
+**Documentation** (all updated to v2.0):
+- `README.md` - Flat structure diagram
+- `CLAUDE.md` - Updated project instructions
+- `PROJECT_STATUS.md` - Complete rewrite for v2.0
+- `docs/arch-project-structure.md` - Comprehensive v2.0 guide
+
+#### Migration Guide
+
+**From v1.0 to v2.0**:
+
+```bash
+# Old structure (v1.0)
+pipi/
+├── ros2_ws/src/pipi_voice_wake/
+├── containers/voice-wake/Dockerfile
+└── config/ros2/cyclonedds.xml
+
+# New structure (v2.0)
+pipi/
+└── pipi_voice_wake/
+    ├── src/
+    ├── config/cyclonedds.xml
+    ├── package.xml
+    └── Dockerfile
+```
+
+**No code changes required** - structural refactoring only.
+
+---
+
 ## [1.0.0] - 2025-10-05
 
 ### Full System Optimization for Jetson Orin Nano Super (2025 Research-Based)

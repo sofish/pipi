@@ -16,7 +16,7 @@
 - 实时性要求：视觉跟踪需要 30+ FPS，语音响应需要 <1s
 - 使用 2025 年最新研究和基准测试数据进行优化决策
 - **Single Responsibility**: One package = one purpose, one container = one service
-- **KISS**: Flat package structure in `ros2_ws/src/` (no nesting), clear dependencies
+- **KISS**: Flat package structure at root level (no `ros2_ws/` or `containers/` nesting), clear dependencies
 - **No Circular Dependencies**: Layered dependency graph (msgs → drivers → nodes → bringup)
 
 ## Current Tech Stack (2025 Optimized)
@@ -27,10 +27,12 @@
 - **GPU Budget**: 7.7GB / 8GB (all models coexist)
 
 ## Project Structure
-- **ROS 2 Workspace**: `ros2_ws/src/` - Flat package structure, 24 packages total
-- **Docker Containers**: `containers/` - Multi-stage builds, 15 custom Dockerfiles
-- **Configuration**: `config/` - Per-service config files
+- **Flat Structure**: All packages at root level (`pipi_*/`), 24 ROS packages total
+- **100% Self-Contained**: Each package has code + Dockerfile + config (including cyclonedds.xml)
+- **No Shared Config**: Zero shared dependencies - every package is independent
+- **Package Configs**: `pipi_*/config/` - All configs including DDS settings
 - **Models**: `models/` - ML models (gitignored, downloaded separately)
+- **Build Artifacts**: `build/`, `install/`, `log/` at root (gitignored)
 - **Dependency Layers**:
   - Layer 0: `pipi_msgs` (no deps)
   - Layer 1: `pipi_*_driver`, `pipi_description` (depend on msgs)

@@ -1,6 +1,23 @@
 # 下一步操作指南
 
-**当前状态**: ✅ 麦克纳姆轮控制框架已完成，等待协议确认
+**当前状态**:
+- ✅ **v2.0.0 架构完成** - 100% 扁平化 + 自包含结构
+- ✅ **麦克纳姆轮控制框架已完成** - 等待协议确认
+
+**项目版本**: v2.0.0 (2025-10-11)
+
+---
+
+## 🎉 v2.0.0 新架构说明
+
+**重要变更**: 项目已重构为完全扁平化结构
+
+**新位置**:
+- ROS 2 包: `~/codes/pipi/pipi_*/` (不再是 `ros2_ws/src/`)
+- 配置文件: `~/codes/pipi/pipi_*/config/` (每个包独立)
+- 构建命令: 在项目根目录 `cd ~/codes/pipi && colcon build`
+
+详见 [CHANGELOG.md](CHANGELOG.md) 和 [PROJECT_STATUS.md](PROJECT_STATUS.md)
 
 ---
 
@@ -31,7 +48,7 @@ pip3 install -i https://pypi.tuna.tsinghua.edu.cn/simple pyserial
 ### 3. 测试串口通信
 
 ```bash
-cd ~/codes/new/scripts
+cd ~/codes/pipi/scripts
 python3 test_serial_port.py /dev/ttyUSB0 115200
 
 # 如果 115200 不行，尝试其他波特率：

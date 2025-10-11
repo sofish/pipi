@@ -1,262 +1,335 @@
 # pipi Robot - Project Status
 
-**Last Updated**: 2025-10-05
-**Status**: ✅ Project Structure Organized - Ready for Implementation
+**Last Updated**: 2025-10-11
+**Status**: ✅ **100% Flat Structure Implemented** - Ready for Implementation
+
+---
+
+## 🎉 Major Milestone Achieved
+
+### v2.0.0 - Complete Flat + Self-Contained Architecture
+
+**What Changed**:
+- ✅ Removed `ros2_ws/` nesting - all packages at root
+- ✅ Removed `containers/` directory - Dockerfiles in packages
+- ✅ Removed shared `config/` - every package has its own configs
+- ✅ **100% self-contained packages** - zero shared dependencies
+
+**Result**: True microservices architecture with complete independence!
 
 ---
 
 ## ✅ Completed
 
-### 1. Research & Design
-- ✅ Researched ROS 2 + Docker best practices (2025)
-- ✅ Analyzed Single Responsibility and KISS principles for robotics
-- ✅ Designed optimized project hierarchy (24 packages, layered dependencies)
-- ✅ Documented structure rationale in `docs/arch-project-structure.md`
+### 1. Project Architecture (v2.0.0)
 
-### 2. Directory Structure
+**Flat + Self-Contained Structure**:
 ```
-pipi-robot/
-├── ros2_ws/src/          # 23 ROS 2 packages (flat structure)
-├── containers/           # Docker multi-stage build templates
-├── config/               # Per-service configuration files
-├── models/               # ML models (gitignored, with .gitkeep)
-├── maps/                 # SLAM maps
-├── bags/                 # ROS 2 bag recordings
-├── scripts/              # Utility scripts
-└── docs/                 # Documentation with prefixes
+pipi/
+├── pipi_*/                    # 23 ROS 2 packages (100% self-contained)
+│   ├── src/, launch/
+│   ├── config/
+│   │   ├── cyclonedds.xml     # Each package has own DDS config
+│   │   └── <service>/         # Service-specific configs
+│   ├── package.xml
+│   └── Dockerfile             # Docker build per package
+├── monitoring/                # Monitoring stack
+│   └── config/
+│       ├── cyclonedds.xml
+│       ├── prometheus/
+│       └── grafana/
+├── models/                    # ML models (gitignored)
+├── maps/                      # SLAM maps
+├── bags/                      # ROS 2 recordings
+├── docs/                      # Documentation
+└── docker-compose.yml         # 35 services
 ```
 
-### 3. ROS 2 Packages Created (23 total)
+### 2. ROS 2 Packages (23 total)
 
 **Layer 0 - Messages (No Dependencies)**:
-- `pipi_msgs` - Custom messages/services/actions ✅ package.xml, CMakeLists.txt created
+- ✅ `pipi_msgs` - Custom messages/services/actions
 
 **Layer 1 - Description & Drivers**:
-- `pipi_description` - URDF, meshes, TF
-- `pipi_camera_driver` - IMX219 stereo cameras
-- `pipi_lidar_driver` - LiDAR interface
-- `pipi_imu_driver` - IMU sensor
+- ✅ `pipi_description` - URDF, meshes, TF
+- ✅ `pipi_camera_driver` - IMX219 stereo cameras
+- ✅ `pipi_lidar_driver` - LiDAR interface
+- ✅ `pipi_imu_driver` - IMU sensor
 
 **Layer 2 - Core Nodes**:
-- `pipi_voice_wake` - Wake word detection
-- `pipi_voice_asr` - ASR (WhisperTRT)
-- `pipi_voice_tts` - TTS (Kokoro-82M)
-- `pipi_llm_local` - Local LLM (Qwen2.5-0.5B)
-- `pipi_llm_router` - NLU routing
-- `pipi_perception_detector` - YOLO11n INT8
-- `pipi_perception_tracker` - ByteTrack
-- `pipi_perception_reid` - OSNet-x0.25
-- `pipi_depth` - Isaac ROS ESS
-- `pipi_slam_visual` - Isaac ROS cuVSLAM
-- `pipi_slam_lidar` - KISS-ICP
+- ✅ `pipi_voice_wake` - Wake word detection (openWakeWord)
+- ✅ `pipi_voice_asr` - ASR (WhisperTRT)
+- ✅ `pipi_voice_tts` - TTS (Kokoro-82M)
+- ✅ `pipi_llm_local` - Local LLM (Qwen2.5-0.5B)
+- ✅ `pipi_llm_router` - NLU routing (local/remote)
+- ✅ `pipi_perception_detector` - YOLO11n INT8 detection
+- ✅ `pipi_perception_tracker` - ByteTrack tracking
+- ✅ `pipi_perception_reid` - OSNet-x0.25 ReID
+- ✅ `pipi_depth` - Isaac ROS ESS depth
+- ✅ `pipi_slam_visual` - Isaac ROS cuVSLAM
+- ✅ `pipi_slam_lidar` - KISS-ICP LiDAR odometry
 
 **Layer 3 - High-Level Nodes**:
-- `pipi_localization` - robot_localization EKF fusion
-- `pipi_navigation` - Nav2 MPPI integration
-- `pipi_behavior` - BehaviorTree.CPP orchestrator
-- `pipi_home_bridge` - Home Assistant MQTT bridge
-- `pipi_location` - Wi-Fi/BLE/Geofence detector
+- ✅ `pipi_localization` - robot_localization EKF fusion
+- ✅ `pipi_navigation` - Nav2 MPPI integration
+- ✅ `pipi_behavior` - BehaviorTree.CPP orchestrator
+- ✅ `pipi_home_bridge` - Home Assistant MQTT bridge
+- ✅ `pipi_location` - Wi-Fi/BLE/Geofence detector
 
 **Layer 4 - Bringup**:
-- `pipi_bringup` - Launch files (depends on all)
+- ✅ `pipi_bringup` - Launch files (depends on all)
 
 **Special**:
-- `pipi_control` - Mecanum drive ros2_control hardware_interface
+- ✅ `pipi_control` - Mecanum drive ros2_control hardware_interface
 
-### 4. Docker Templates
-- ✅ `containers/Dockerfile.template` - Multi-stage build (base → deps → overlay)
-- ✅ `containers/entrypoint.template.sh` - ROS 2 entrypoint script
-- ✅ Tsinghua mirrors configured for pip, apt, ROS 2, rosdep
+### 3. Docker Infrastructure
 
-### 5. Configuration Files
-- ✅ `config/ros2/cyclonedds.xml` - DDS QoS settings
-- ✅ Configuration directories for: nav2, camera, behavior_trees, prometheus, grafana
+- ✅ `Dockerfile.template` - Multi-stage build template at root
+- ✅ `entrypoint.template.sh` - ROS 2 entrypoint template
+- ✅ `docker-compose.yml` - 35 services with flat structure paths
+- ✅ Each package has its own Dockerfile
+- ✅ Tsinghua mirrors configured (pip, apt, ROS 2, rosdep)
+- ✅ All services use package-specific `CYCLONEDDS_URI`
 
-### 6. Scripts
-- ✅ `scripts/download_models.sh` - Model download automation (template)
-- ✅ `scripts/setup_jetson.sh` - Jetson system setup
+### 4. Configuration Management
 
-### 7. Project Files
-- ✅ `.gitignore` - Ignores build artifacts, models, maps, bags
-- ✅ `.gitkeep` - Placeholder files for empty directories
-- ✅ `CLAUDE.md` - Updated with structure, mirrors, naming conventions
-- ✅ `README.md` - Consolidated user documentation
-- ✅ `CHANGELOG.md` - Streamlined version history
-- ✅ `docker-compose.yml` - 35 services defined (from previous work)
-- ✅ `.env.example` - Configuration template
+- ✅ **No shared config directory** - complete independence
+- ✅ Each package: `pipi_*/config/cyclonedds.xml` (20 packages)
+- ✅ Package-specific configs in their own directories
+- ✅ Per-service DDS tuning capability
 
-### 8. Documentation
+### 5. Documentation (Complete & Current)
+
+- ✅ `README.md` - User documentation (v2.0.0)
+- ✅ `CLAUDE.md` - Project instructions (updated for flat structure)
+- ✅ `CHANGELOG.md` - Version history
+- ✅ `docs/arch-project-structure.md` - **v2.0.0** Structure guide
 - ✅ `docs/spec-prd.md` - Product requirements
-- ✅ `docs/spec-tech-stack-2025.md` - Technical stack details
+- ✅ `docs/spec-tech-stack-2025.md` - 2025 optimized tech stack
 - ✅ `docs/spec-implementation-roadmap.md` - Development roadmap
 - ✅ `docs/arch-orchestration.md` - Architecture & orchestration
 - ✅ `docs/arch-voice-optimization.md` - Voice pipeline optimization
 - ✅ `docs/arch-migration-guide.md` - Migration guide
-- ✅ `docs/arch-project-structure.md` - **NEW** Project structure & organization
+- ✅ `docs/features/001-mecanum-wheel-control.md` - Feature 001 docs
+
+### 6. Project Files
+
+- ✅ `.gitignore` - Updated for flat structure (`build/`, `install/`, `log/` at root)
+- ✅ `.env.example` - Configuration template
+- ✅ `.gitkeep` files in `models/`, `maps/`, `bags/`
+
+### 7. Utility Scripts
+
+- ✅ `scripts/download_models.sh` - Model download automation
+- ✅ `scripts/setup_jetson.sh` - Jetson system setup
+- ✅ `scripts/test_serial_port.py` - Serial communication testing
 
 ---
 
-## 🚧 Next Steps (Implementation Phase)
+## 🚧 In Progress
 
-### Phase 1: Core Infrastructure (Week 1-2)
-1. **pipi_msgs** - Define all custom messages, services, actions
-   - VoiceCommand.msg, DetectionResult.msg, PersonTracking.msg
-   - HomeControl.srv, StartFollowing.srv
-   - FollowPerson.action
+### Feature 001: Mecanum Wheel Control
 
-2. **pipi_description** - Robot URDF and TF
-   - Base robot model
-   - Camera frames, LiDAR frame, IMU frame
+**Status**: ✅ Framework Complete - ⏰ Awaiting Hardware Testing
+
+**Completed**:
+1. ✅ `pipi_control` package structure
+2. ✅ Mecanum wheel inverse kinematics implementation
+3. ✅ Serial communication framework (libserial)
+4. ✅ ros2_control hardware interface plugin
+5. ✅ Controller configuration (`mecanum_drive_controller`)
+6. ✅ Test launch files
+7. ✅ Serial testing tools
+8. ✅ Protocol analysis documentation
+
+**Next Steps (User Action Required)**:
+- ⏰ Connect control board to Jetson
+- ⏰ Run `scripts/test_serial_port.py` to verify protocol
+- ⏰ Measure robot parameters (wheel radius, wheelbase)
+- ⏰ Confirm Motor 1-4 mapping to wheel positions
+- ⏰ Test with `ros2 launch pipi_control test_mecanum.launch.py`
+
+**Documentation**: [Feature 001 Guide](docs/features/001-mecanum-wheel-control.md)
+
+---
+
+## 📋 Next Steps (Implementation Phase)
+
+### Priority 1: Hardware Validation (Week 1)
+1. **pipi_control** - Complete hardware testing
+   - Verify serial protocol with control board
+   - Calibrate wheel parameters
+   - Test mecanum kinematics
+
+2. **Hardware Drivers**
+   - `pipi_camera_driver` - IMX219 stereo camera integration
+   - `pipi_lidar_driver` - LiDAR driver implementation
+   - `pipi_imu_driver` - IMU sensor integration
+
+### Priority 2: Core Messages (Week 1-2)
+3. **pipi_msgs** - Define all custom interfaces
+   - `VoiceCommand.msg`, `DetectionResult.msg`, `PersonTracking.msg`
+   - `HomeControl.srv`, `StartFollowing.srv`
+   - `FollowPerson.action`
+
+4. **pipi_description** - Robot model
+   - Base robot URDF
+   - Camera/LiDAR/IMU frames
    - TF tree configuration
 
-3. **Hardware Drivers**
-   - pipi_camera_driver (IMX219 stereo)
-   - pipi_lidar_driver
-   - pipi_imu_driver
+### Priority 3: Voice Pipeline (Week 2-3)
+5. **Voice Stack Implementation**
+   - `pipi_voice_wake` - openWakeWord integration
+   - `pipi_voice_asr` - WhisperTRT ROS wrapper
+   - `pipi_llm_local` - Qwen2.5-0.5B TensorRT-LLM
+   - `pipi_llm_router` - Intent routing logic
+   - `pipi_voice_tts` - Kokoro-82M integration
 
-### Phase 2: Voice Pipeline (Week 2-3)
-4. **pipi_voice_wake** - openWakeWord integration
-5. **pipi_voice_asr** - WhisperTRT integration
-6. **pipi_llm_local** - Qwen2.5-0.5B TensorRT-LLM
-7. **pipi_llm_router** - Intent routing logic
-8. **pipi_voice_tts** - Kokoro-82M integration
+### Priority 4: Vision & Perception (Week 3-4)
+6. **Perception Stack**
+   - `pipi_perception_detector` - YOLO11n INT8 + TensorRT
+   - `pipi_perception_tracker` - ByteTrack integration
+   - `pipi_perception_reid` - OSNet-x0.25 wrapper
+   - `pipi_depth` - Isaac ROS ESS wrapper
 
-### Phase 3: Vision & Perception (Week 3-4)
-9. **pipi_perception_detector** - YOLO11n INT8 + TensorRT
-10. **pipi_perception_tracker** - ByteTrack integration
-11. **pipi_perception_reid** - OSNet-x0.25
-12. **pipi_depth** - Isaac ROS ESS wrapper
+### Priority 5: SLAM & Navigation (Week 4-5)
+7. **Localization & Navigation**
+   - `pipi_slam_visual` - Isaac ROS cuVSLAM wrapper
+   - `pipi_slam_lidar` - KISS-ICP integration
+   - `pipi_localization` - robot_localization dual EKF
+   - `pipi_navigation` - Nav2 MPPI configuration
 
-### Phase 4: SLAM & Navigation (Week 4-5)
-13. **pipi_slam_visual** - Isaac ROS cuVSLAM wrapper
-14. **pipi_slam_lidar** - KISS-ICP integration
-15. **pipi_localization** - robot_localization dual EKF
-16. **pipi_navigation** - Nav2 MPPI configuration
-17. **pipi_control** - Mecanum drive hardware_interface
+### Priority 6: Behavior & Integration (Week 5-6)
+8. **High-Level Coordination**
+   - `pipi_behavior` - BehaviorTree.CPP orchestrator
+   - `pipi_home_bridge` - Home Assistant MQTT bridge
+   - `pipi_location` - Wi-Fi/BLE/Geofence detector
+   - `pipi_bringup` - Comprehensive launch files
 
-### Phase 5: Behavior & Integration (Week 5-6)
-18. **pipi_behavior** - BehaviorTree.CPP orchestrator
-19. **pipi_home_bridge** - Home Assistant integration
-20. **pipi_location** - Location detection
-21. **pipi_bringup** - Launch file creation
-
-### Phase 6: Testing & Optimization (Week 6-7)
-22. Integration testing
-23. Performance benchmarking
-24. GPU memory optimization
-25. Documentation updates
-
----
-
-## 📋 Package Implementation Checklist
-
-For each package, create:
-- [ ] `package.xml` - ROS 2 package manifest
-- [ ] `CMakeLists.txt` - Build configuration
-- [ ] `src/` or `scripts/` - Source code
-- [ ] `launch/` - Launch files (if applicable)
-- [ ] `config/` - Configuration files (if applicable)
-- [ ] `test/` - Unit tests
-- [ ] `README.md` - Package documentation
-- [ ] Dockerfile in `containers/<service>/`
-- [ ] entrypoint.sh in `containers/<service>/`
+### Priority 7: Testing & Optimization (Week 6-7)
+9. **Validation & Performance**
+   - Integration testing
+   - Performance benchmarking (target: 50 FPS detection, <1s voice response)
+   - GPU memory optimization (keep under 7.7GB)
+   - Documentation updates
 
 ---
 
 ## 🔧 Development Workflow
 
-1. **Start with Layer 0** (`pipi_msgs`)
-   - Define all interfaces first
-   - Build and source
+### Building Packages
 
-2. **Implement Layer by Layer**
-   - Layer 1 (drivers) depends on msgs
-   - Layer 2 (nodes) depends on msgs + drivers
-   - Layer 3 (high-level) depends on lower layers
-   - Layer 4 (bringup) depends on all
-
-3. **Test Each Package**
-   - Unit tests: `colcon test --packages-select <package>`
-   - Integration tests: Launch files
-   - Benchmarks: Performance validation
-
-4. **Dockerize Each Service**
-   - Copy template Dockerfile
-   - Customize for package
-   - Build: `docker compose build <service>`
-   - Test: `docker compose up <service>`
-
----
-
-## 📚 Quick Reference
-
-### Build Commands
 ```bash
-# Build all packages
-cd ros2_ws
+# Build all packages (from project root)
 colcon build
 
 # Build specific package
-colcon build --packages-select pipi_msgs
+colcon build --packages-select pipi_voice_wake
 
-# Build with debug symbols
-colcon build --cmake-args -DCMAKE_BUILD_TYPE=Debug
+# Build with dependencies
+colcon build --packages-up-to pipi_bringup
 
 # Clean build
-rm -rf build/ install/ log/
-colcon build
+rm -rf build/ install/ log/ && colcon build
 ```
 
-### Docker Commands
+### Docker Workflow
+
 ```bash
 # Build all services
 docker compose build
 
 # Build specific service
-docker compose build pp-voice-wake
+docker compose build voice-wake
 
 # Start all services
 docker compose up -d
 
 # View logs
-docker compose logs -f pp-voice-wake
+docker compose logs -f voice-wake
 
-# Stop all services
+# Stop all
 docker compose down
 ```
 
-### Development Tips
-- Source workspace: `source ros2_ws/install/setup.bash`
-- Check dependencies: `rosdep install --from-paths src --ignore-src -y`
-- List topics: `ros2 topic list`
-- Monitor with Foxglove: `ws://jetson-ip:4765`
+### Testing
+
+```bash
+# Unit tests
+colcon test --packages-select pipi_control
+
+# Integration test
+ros2 launch pipi_bringup system_test.launch.py
+
+# Performance benchmark
+./scripts/benchmark.sh
+```
 
 ---
 
-## 🎯 最新进展 (2025-10-05)
+## 📊 Architecture Benefits
 
-### Feature 001: 麦克纳姆轮控制
+### Flat Structure Advantages
 
-**状态**: ✅ 代码框架完成，⏰ 等待用户确认协议
+1. **Zero Shared Dependencies**
+   - No `ros2_ws/` nesting
+   - No shared `config/` directory
+   - Each package 100% independent
 
-**已完成**:
-1. ✅ 创建 `pipi_control` 包（Hardware Interface）
-2. ✅ 实现麦克纳姆轮逆运动学
-3. ✅ 串口通信框架（libserial）
-4. ✅ ros2_control 插件实现
-5. ✅ 控制器配置文件
-6. ✅ 测试启动文件
-7. ✅ 串口测试工具
-8. ✅ 协议分析指南文档
+2. **True Self-Containment**
+   - Package = code + config + Docker
+   - Test packages in isolation
+   - Deploy packages independently
 
-**等待用户操作**:
-- ⏰ 接上控制板
-- ⏰ 运行 `scripts/test_serial_port.py` 确认通信协议
-- ⏰ 测量机器人参数（轮子半径、轮距）
-- ⏰ 确认 Motor 1-4 对应的轮子位置
+3. **Microservices Ready**
+   - Each service has own configs
+   - Can tune DDS per-service
+   - Clear ownership boundaries
 
-**详细文档**: `docs/features/001-mecanum-wheel-control.md`
+4. **Developer Experience**
+   - Find everything in one place
+   - No directory jumping
+   - Clear mental model
 
 ---
 
-**Status**: ✅ Structure complete, Feature 001 framework ready, awaiting protocol confirmation
+## 📚 Quick Reference
+
+### Project Structure
+- **Packages**: All at root level (`pipi_*/`)
+- **Configs**: In each package (`pipi_*/config/`)
+- **Docker**: One Dockerfile per package
+- **Build**: Artifacts at root (`build/`, `install/`, `log/`)
+
+### Key Files
+- `docker-compose.yml` - 35 services orchestration
+- `Dockerfile.template` - Template for new packages
+- `CLAUDE.md` - Project instructions for AI
+- `README.md` - User documentation
+
+### Documentation Map
+- `docs/spec-*` - Specifications (PRD, tech stack, roadmap)
+- `docs/arch-*` - Architecture (structure, orchestration, migration)
+- `docs/features/*` - Feature-specific documentation
+
+---
+
+## 🎯 Current Focus (2025-10-11)
+
+### Immediate Tasks
+1. ✅ **Project Structure** - COMPLETE (v2.0.0)
+2. ⏰ **Feature 001 Testing** - Awaiting hardware
+3. 🔜 **pipi_msgs Definition** - Next priority
+4. 🔜 **Hardware Driver Implementation** - Week 1-2
+
+### Project Health
+- **Architecture**: ✅ Complete
+- **Documentation**: ✅ Up-to-date
+- **Code Progress**: 5% (Feature 001 framework)
+- **Ready for**: Full implementation
+
+---
+
+**Version**: 2.0.0 (Flat Structure)
+**Last Major Update**: 2025-10-11
+**Status**: ✅ Ready for Implementation

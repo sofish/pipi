@@ -1,7 +1,8 @@
-# ROS 2 Build Artifacts
-ros2_ws/build/
-ros2_ws/install/
-ros2_ws/log/
+# ROS 2 Build Artifacts (flat structure)
+build/
+install/
+log/
+*.pyc
 
 # Python
 __pycache__/

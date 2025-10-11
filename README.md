@@ -51,22 +51,27 @@ docker compose --profile calibration up stereo-calibration
 # Grafana: http://jetson-ip:4300
 ```
 
-## 📁 Structure
+## 📁 Structure (100% Flat + Self-Contained)
 
 ```
-pipi-robot/
+pipi/
 ├── docker-compose.yml     # 35 services (pp-* prefix)
 ├── .env.example           # Config template
 ├── CLAUDE.md              # Project rules for AI agents
-├── containers/            # Custom Dockerfiles
-├── ros2_ws/src/           # ROS 2 packages
-├── config/                # Per-service configs
+├── Dockerfile.template    # Template for new packages
+├── pipi_*/                # ROS 2 packages (100% self-contained)
+│   ├── src/, launch/      # Package source code
+│   ├── config/            # ALL configs (cyclonedds.xml + service-specific)
+│   ├── package.xml        # ROS 2 manifest
+│   └── Dockerfile         # Docker build per package
 ├── models/                # ML models (YOLO, LLM, TTS, etc.)
 ├── maps/                  # SLAM maps
 └── docs/
     ├── spec-*.md          # Specs (PRD, tech stack, roadmap)
     └── arch-*.md          # Architecture docs
 ```
+
+**Key**: No shared config directory - every package is independent!
 
 ## 🎯 Core Features
 
@@ -154,4 +159,4 @@ Components: ROS 2 (Apache 2.0), Isaac ROS (Apache 2.0), YOLO11 (AGPL-3.0), Tenso
 
 ---
 
-**v1.0.0** | Updated 2025-10-05 | Jetson Orin Nano Super + JetPack 6.0
+**v2.0.0** | Updated 2025-10-11 | Flat Structure | Jetson Orin Nano Super + JetPack 6.0

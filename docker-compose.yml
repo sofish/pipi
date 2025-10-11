@@ -21,7 +21,7 @@ services:
       - NVIDIA_DRIVER_CAPABILITIES=all
     volumes:
       - /tmp/.X11-unix:/tmp/.X11-unix:rw
-      - ./ros2_ws:/workspace:rw
+      - .:/workspace:rw
       - /dev:/dev
     command: sleep infinity
 
@@ -30,7 +30,7 @@ services:
   # =============================================================================
 
   voice-wake:
-    build: ./containers/voice-wake
+    build: ./pipi_voice_wake
     container_name: pp-voice-wake
     runtime: nvidia  # GPU optional but available if needed
     network_mode: host
@@ -41,15 +41,16 @@ services:
     environment:
       - RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
       - ROS_DOMAIN_ID=42
+      - CYCLONEDDS_URI=file:///workspace/pipi_voice_wake/config/cyclonedds.xml
       - NVIDIA_VISIBLE_DEVICES=all
       - WAKE_WORD_DEVICE=${WAKE_WORD_DEVICE:-cpu}  # Can switch to 'cuda' if needed
     volumes:
-      - ./config/wake_word:/config:ro
+      - ./pipi_voice_wake/config/wake_word:/config:ro
       - ./models/wake_word:/models:ro
     command: ros2 run openwakeword_ros wake_word_node
 
   voice-asr:
-    build: ./containers/voice-asr
+    build: ./pipi_voice_asr
     container_name: pp-voice-asr
     runtime: nvidia
     network_mode: host
@@ -58,15 +59,16 @@ services:
     environment:
       - RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
       - ROS_DOMAIN_ID=42
+      - CYCLONEDDS_URI=file:///workspace/pipi_voice_asr/config/cyclonedds.xml
       - NVIDIA_VISIBLE_DEVICES=all
       - WHISPER_MODEL=${WHISPER_MODEL:-base.en}
     volumes:
       - ./models/whisper_trt:/models:ro
-      - ./config/whisper:/config:ro
+      - ./pipi_voice_asr/config/whisper:/config:ro
     command: ros2 run whisper_trt_ros asr_node --model ${WHISPER_MODEL}
 
   voice-tts:
-    build: ./containers/voice-tts
+    build: ./pipi_voice_tts
     container_name: pp-voice-tts
     runtime: nvidia
     network_mode: host
@@ -77,13 +79,14 @@ services:
     environment:
       - RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
       - ROS_DOMAIN_ID=42
+      - CYCLONEDDS_URI=file:///workspace/pipi_voice_tts/config/cyclonedds.xml
       - NVIDIA_VISIBLE_DEVICES=all
       - TTS_MODEL=${TTS_MODEL:-kokoro-82m}
       - TTS_FALLBACK=${TTS_FALLBACK:-fastpitch}
       - TTS_STREAMING=${TTS_STREAMING:-true}
     volumes:
       - ./models/tts:/models:ro
-      - ./config/tts:/config:ro
+      - ./pipi_voice_tts/config/tts:/config:ro
     shm_size: 512mb
     command: ros2 run tts_ros tts_node --model ${TTS_MODEL} --streaming
 
@@ -92,7 +95,7 @@ services:
   # =============================================================================
 
   llm-local:
-    build: ./containers/llm-local
+    build: ./pipi_llm_local
     container_name: pp-llm-local
     runtime: nvidia
     network_mode: host
@@ -101,18 +104,19 @@ services:
     environment:
       - RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
       - ROS_DOMAIN_ID=42
+      - CYCLONEDDS_URI=file:///workspace/pipi_llm_local/config/cyclonedds.xml
       - NVIDIA_VISIBLE_DEVICES=all
       - LOCAL_LLM_MODEL=${LOCAL_LLM_MODEL:-qwen2.5-0.5b-instruct}
       - LOCAL_LLM_QUANTIZATION=${LOCAL_LLM_QUANTIZATION:-int4}
       - ENABLE_STREAMING=${ENABLE_STREAMING:-true}
     volumes:
       - ./models/qwen2.5:/models:ro
-      - ./config/llm:/config:ro
+      - ./pipi_llm_local/config/llm:/config:ro
     shm_size: 1gb
     command: ros2 run tensorrt_llm_ros llm_node --model ${LOCAL_LLM_MODEL} --quantization ${LOCAL_LLM_QUANTIZATION} --streaming
 
   nlu-router:
-    build: ./containers/nlu-router
+    build: ./pipi_llm_router
     container_name: pp-nlu-router
     network_mode: host
     ipc: host
@@ -120,9 +124,10 @@ services:
     environment:
       - RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
       - ROS_DOMAIN_ID=42
+      - CYCLONEDDS_URI=file:///workspace/pipi_llm_router/config/cyclonedds.xml
       - DEEPSEEK_API_KEY=${DEEPSEEK_API_KEY}
     volumes:
-      - ./config/nlu:/config:ro
+      - ./pipi_llm_router/config/nlu:/config:ro
     command: ros2 run nlu_router router_node
 
   # =============================================================================
@@ -144,11 +149,11 @@ services:
       - YOLO_PRECISION=${YOLO_PRECISION:-int8}
     volumes:
       - ./models/yolo11:/models:ro
-      - ./config/yolo:/config:ro
+      - ./pipi_perception_detector/config/yolo:/config:ro
     command: ros2 run yolo_ros detector_node --model ${YOLO_MODEL} --precision ${YOLO_PRECISION}
 
   perception-tracker:
-    build: ./containers/perception-tracker
+    build: ./pipi_perception_tracker
     container_name: pp-perception-tracker
     runtime: nvidia
     network_mode: host
@@ -157,15 +162,16 @@ services:
     environment:
       - RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
       - ROS_DOMAIN_ID=42
+      - CYCLONEDDS_URI=file:///workspace/pipi_perception_tracker/config/cyclonedds.xml
       - NVIDIA_VISIBLE_DEVICES=all
       - TRACKER_TYPE=${TRACKER_TYPE:-bytetrack}
     volumes:
       - ./models/tracking:/models:ro
-      - ./config/tracking:/config:ro
+      - ./pipi_perception_tracker/config/tracking:/config:ro
     command: ros2 run tracking_ros tracker_node --tracker ${TRACKER_TYPE}
 
   perception-reid:
-    build: ./containers/perception-reid
+    build: ./pipi_perception_reid
     container_name: pp-perception-reid
     runtime: nvidia
     network_mode: host
@@ -174,6 +180,7 @@ services:
     environment:
       - RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
       - ROS_DOMAIN_ID=42
+      - CYCLONEDDS_URI=file:///workspace/pipi_perception_reid/config/cyclonedds.xml
       - NVIDIA_VISIBLE_DEVICES=all
       - REID_MODEL=${REID_MODEL:-osnet_x0_25}
       - REID_MODE=${REID_MODE:-on_demand}
@@ -199,7 +206,7 @@ services:
       - ROS_DOMAIN_ID=42
       - NVIDIA_VISIBLE_DEVICES=all
     volumes:
-      - ./config/isaac_ros:/config:ro
+      - ./pipi_depth/config/isaac_ros:/config:ro
       - /dev:/dev
     command: ros2 launch isaac_ros_ess ess.launch.py
 
@@ -214,7 +221,7 @@ services:
       - RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
       - ROS_DOMAIN_ID=42
     volumes:
-      - ./config/calibration:/config:rw
+      - ./pipi_camera_driver/config/calibration:/config:rw
       - ./data/calibration:/data:rw
     profiles:
       - calibration
@@ -236,12 +243,12 @@ services:
       - ROS_DOMAIN_ID=42
       - NVIDIA_VISIBLE_DEVICES=all
     volumes:
-      - ./config/isaac_ros_vslam:/config:ro
+      - ./pipi_slam_visual/config/isaac_ros_vslam:/config:ro
       - ./maps:/maps:rw
     command: ros2 launch isaac_ros_visual_slam isaac_ros_visual_slam.launch.py
 
   slam-lidar:
-    build: ./containers/slam-lidar
+    build: ./pipi_slam_lidar
     container_name: pp-slam-lidar
     network_mode: host
     ipc: host
@@ -249,13 +256,14 @@ services:
     environment:
       - RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
       - ROS_DOMAIN_ID=42
+      - CYCLONEDDS_URI=file:///workspace/pipi_slam_lidar/config/cyclonedds.xml
     volumes:
-      - ./config/kiss_icp:/config:ro
+      - ./pipi_slam_lidar/config/kiss_icp:/config:ro
       - /dev:/dev
     command: ros2 run kiss_icp odometry_node
 
   localization-ekf:
-    build: ./containers/localization
+    build: ./pipi_localization
     container_name: pp-localization-ekf
     network_mode: host
     ipc: host
@@ -263,9 +271,10 @@ services:
     environment:
       - RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
       - ROS_DOMAIN_ID=42
+      - CYCLONEDDS_URI=file:///workspace/pipi_localization/config/cyclonedds.xml
       - EKF_INPUTS=${EKF_INPUTS:-visual,lidar,imu,wheel}
     volumes:
-      - ./config/robot_localization:/config:ro
+      - ./pipi_localization/config/robot_localization:/config:ro
     command: ros2 launch robot_localization dual_ekf.launch.py inputs:=${EKF_INPUTS}
 
   # =============================================================================
@@ -284,12 +293,12 @@ services:
       - ROS_DOMAIN_ID=42
       - NVIDIA_VISIBLE_DEVICES=all
     volumes:
-      - ./config/nav2:/config:ro
+      - ./pipi_navigation/config/nav2:/config:ro
       - ./maps:/maps:ro
-    command: ros2 launch nav2_bringup navigation_launch.py params_file:=/config/nav2_mppi_params.yaml
+    command: ros2 launch nav2_bringup navigation_launch.py params_file:=/config/nav2/nav2_mppi_params.yaml
 
   control-mecanum:
-    build: ./containers/control
+    build: ./pipi_control
     container_name: pp-control-mecanum
     network_mode: host
     ipc: host
@@ -298,8 +307,9 @@ services:
     environment:
       - RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
       - ROS_DOMAIN_ID=42
+      - CYCLONEDDS_URI=file:///workspace/pipi_control/config/cyclonedds.xml
     volumes:
-      - ./config/ros2_control:/config:ro
+      - ./pipi_control/config/ros2_control:/config:ro
       - /dev:/dev
     command: ros2 launch mecanum_control mecanum.launch.py
 
@@ -308,7 +318,7 @@ services:
   # =============================================================================
 
   behavior-tree:
-    build: ./containers/behavior
+    build: ./pipi_behavior
     container_name: pp-behavior-tree
     network_mode: host
     ipc: host
@@ -316,8 +326,9 @@ services:
     environment:
       - RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
       - ROS_DOMAIN_ID=42
+      - CYCLONEDDS_URI=file:///workspace/pipi_behavior/config/cyclonedds.xml
     volumes:
-      - ./config/behavior_trees:/config:ro
+      - ./pipi_behavior/config/behavior_trees:/config:ro
       - ./behavior_trees:/trees:ro
     command: ros2 run behavior_manager main_behavior_node
 
@@ -326,7 +337,7 @@ services:
   # =============================================================================
 
   home-assistant-bridge:
-    build: ./containers/home-assistant
+    build: ./pipi_home_bridge
     container_name: pp-ha-bridge
     network_mode: host
     ipc: host
@@ -334,16 +345,17 @@ services:
     environment:
       - RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
       - ROS_DOMAIN_ID=42
+      - CYCLONEDDS_URI=file:///workspace/pipi_home_bridge/config/cyclonedds.xml
       - HA_URL=${HA_URL}
       - HA_TOKEN=${HA_TOKEN}
       - MQTT_BROKER=${MQTT_BROKER:-localhost}
       - MQTT_PORT=${MQTT_PORT:-1883}
     volumes:
-      - ./config/home_assistant:/config:ro
+      - ./pipi_home_bridge/config/home_assistant:/config:ro
     command: ros2 run ha_bridge ha_mqtt_bridge_node
 
   location-detector:
-    build: ./containers/location
+    build: ./pipi_location
     container_name: pp-location-detector
     network_mode: host
     ipc: host
@@ -352,8 +364,9 @@ services:
     environment:
       - RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
       - ROS_DOMAIN_ID=42
+      - CYCLONEDDS_URI=file:///workspace/pipi_location/config/cyclonedds.xml
     volumes:
-      - ./config/location:/config:ro
+      - ./pipi_location/config/location:/config:ro
       - /dev:/dev
     command: ros2 run location_detector fusion_node
 
@@ -380,7 +393,7 @@ services:
     ports:
       - "4090:9090"  # Expose 9090 (default) on host 4090
     volumes:
-      - ./config/prometheus:/etc/prometheus:ro
+      - ./monitoring/config/prometheus:/etc/prometheus:ro
       - prometheus_data:/prometheus
     command:
       - '--config.file=/etc/prometheus/prometheus.yml'
@@ -395,11 +408,11 @@ services:
     environment:
       - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_PASSWORD:-admin}
     volumes:
-      - ./config/grafana:/etc/grafana/provisioning:ro
+      - ./monitoring/config/grafana:/etc/grafana/provisioning:ro
       - grafana_data:/var/lib/grafana
 
   ros-metrics-exporter:
-    build: ./containers/monitoring
+    build: ./monitoring
     container_name: pp-ros-metrics
     network_mode: host
     ipc: host
@@ -407,6 +420,7 @@ services:
     environment:
       - RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
       - ROS_DOMAIN_ID=42
+      - CYCLONEDDS_URI=file:///workspace/monitoring/config/cyclonedds.xml
     command: ros2 run ros_metrics_exporter metrics_node
 
   rosbag-recorder:
@@ -418,9 +432,10 @@ services:
     environment:
       - RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
       - ROS_DOMAIN_ID=42
+      - CYCLONEDDS_URI=file:///workspace/pipi_bringup/config/cyclonedds.xml
     volumes:
       - ./bags:/bags:rw
-      - ./config/rosbag:/config:ro
+      - ./pipi_bringup/config/rosbag:/config:ro
     command: >
       ros2 bag record
       -o /bags/pipi_$(date +%Y%m%d_%H%M%S)
@@ -445,7 +460,7 @@ services:
   # =============================================================================
 
   camera-driver:
-    build: ./containers/camera
+    build: ./pipi_camera_driver
     container_name: pp-camera-driver
     network_mode: host
     ipc: host
@@ -454,13 +469,14 @@ services:
     environment:
       - RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
       - ROS_DOMAIN_ID=42
+      - CYCLONEDDS_URI=file:///workspace/pipi_camera_driver/config/cyclonedds.xml
     volumes:
-      - ./config/camera:/config:ro
+      - ./pipi_camera_driver/config:/config:ro
       - /dev:/dev
     command: ros2 launch camera_driver stereo_camera.launch.py
 
   lidar-driver:
-    build: ./containers/lidar
+    build: ./pipi_lidar_driver
     container_name: pp-lidar-driver
     network_mode: host
     ipc: host
@@ -469,13 +485,14 @@ services:
     environment:
       - RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
       - ROS_DOMAIN_ID=42
+      - CYCLONEDDS_URI=file:///workspace/pipi_lidar_driver/config/cyclonedds.xml
     volumes:
-      - ./config/lidar:/config:ro
+      - ./pipi_lidar_driver/config:/config:ro
       - /dev:/dev
     command: ros2 launch lidar_driver lidar.launch.py
 
   imu-driver:
-    build: ./containers/imu
+    build: ./pipi_imu_driver
     container_name: pp-imu-driver
     network_mode: host
     ipc: host
@@ -484,6 +501,7 @@ services:
     environment:
       - RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
       - ROS_DOMAIN_ID=42
+      - CYCLONEDDS_URI=file:///workspace/pipi_imu_driver/config/cyclonedds.xml
     volumes:
       - /dev:/dev
     command: ros2 run imu_driver imu_node
