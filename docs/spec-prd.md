@@ -1,8 +1,8 @@
 # PRD — pipi 个人机器人
 
 ## 1. 概述
-pipi 是一款基于 Jetson Orin Nano Super 的语音/视觉交互机器人。  
-目标：通过语音唤醒，理解用户意图，完成家居控制、陪伴运动、问候互动、问答对话等功能。  
+pipi 是一款基于 Jetson Orin Nano Super 的语音/视觉交互机器人。
+目标：通过语音唤醒，理解用户意图，完成家居控制、陪伴运动、问候互动、问答对话等功能。
 运行环境：Ubuntu + Docker (docker compose + jetson-containers)，所有模块容器化，ROS 2 Humble 作为核心总线。
 
 ---
@@ -34,7 +34,7 @@ pipi 是一款基于 Jetson Orin Nano Super 的语音/视觉交互机器人。
 
 ---
 
-## 3. 功能拆分（Feature Breakdown）
+## 3. 功能拆分（Feature Breakd
 ### 基础
 - [F0] **基础环境**：ROS 2 + Docker + NVIDIA runtime 架构
 - [F1] **语音唤醒**：openWakeWord 本地触发
