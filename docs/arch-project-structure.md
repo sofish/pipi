@@ -270,15 +270,6 @@ pipi/
 └── docker-compose.yml
 ```
 
-**❌ OLD** (Nested with shared config):
-```
-pipi/
-├── ros2_ws/src/
-│   └── pipi_voice_wake/
-├── containers/voice-wake/Dockerfile
-└── config/ros2/cyclonedds.xml    # Shared dependency
-```
-
 ### Dependency Rules
 
 1. **pipi_msgs** depends on NOTHING (only std_msgs, sensor_msgs, etc.)
